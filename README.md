@@ -1,37 +1,101 @@
-# Backend Development: Practice 1
+# Vinyl Marketplace
 
-This repository contains the first practical backend development assignment. While the original university curriculum specified PHP, this project was intentionally implemented using Java and Spring Boot to demonstrate proficiency in modern, enterprise-grade backend development, containerization, and clean MVC architecture.
+A RESTful web application for managing a vinyl record marketplace, built with Java, Spring Boot, and Docker.
 
 ## Tech Stack
-- **Language**: Java 17
-- **Framework**: Spring Boot 3.x (Web, JDBC, Thymeleaf)
-- **Database**: MySQL 8.4
-- **Containerization**: Docker, Docker Compose
-- **Build Tool**: Maven
 
-## Project Architecture
-The application is built as a cohesive Spring Boot project following the Model-View-Controller (MVC) pattern. The code is strictly separated into logical layers to ensure reusability and maintainability:
+- **Backend:** Java 17, Spring Boot, Spring Session JDBC
+- **Database:** MySQL 8.4
+- **Reverse Proxy:** Nginx
+- **Containerization:** Docker, Docker Compose
+- **Charts:** JFreeChart
+- **Data Generation:** JavaFaker
+- **Build:** Maven
 
-- **Controllers**: Handle HTTP requests, validate input parameters, and route to the appropriate services.
-- **Services**: Contain the core business logic (bitwise decoding, sorting algorithms, OS command execution).
-- **Models**: Represent the data structures (e.g., User entity).
-- **Templates**: Thymeleaf HTML files for rendering the dynamic UI.
+## Architecture
+
+The project follows **Clean Architecture** principles with four isolated layers:
+
+presentation/ → REST controllers (MVC pattern)
+application/ → Business logic (services)
+domain/ → Core models and repository interfaces
+infrastructure/ → JDBC repository implementations
+
+
+**Dependency rule:** `presentation → application → domain ← infrastructure`
 
 ## Features
-This project implements four distinct web endpoints, demonstrating a progression from basic database integration to advanced algorithmic and system-level tasks:
 
-1. **User Dashboard** (`/`):
-    - Connects to the MySQL database running in Docker.
-    - Fetches and displays a list of users from the database.
-    - Shows runtime environment information (Java version, OS, uptime).
-2. **Drawer Service** (`/drawer`):
-    - Accepts a single integer parameter (0-255).
-    - Uses bitwise operations (`&`, `>>`) to decode shape, color, and size.
-    - Dynamically generates and renders an SVG image based on the decoded parameters.
-3. **Sort Service** (`/sort`):
-    - Accepts a comma-separated string of integers via URL parameters.
-    - Implements the Merge Sort algorithm recursively.
-    - Displays both the original and the sorted arrays.
-4. **Server Info Service** (`/server-info`):
-    - Executes native Unix commands (`whoami`, `ps`, `df`, `uname`) securely via Java `ProcessBuilder`.
-    - Displays real-time server administrative information.
+- **CRUD REST API** for artists and vinyl records
+- **Session management** stored in MySQL with personalized content (theme, language, username)
+- **PDF upload/download** with binary data stored in the database
+- **Statistics page** with line, bar, and pie charts generated from sales data
+- **Watermark** on every chart image
+- **Reverse proxy** via Nginx for static files and API routing
+
+## Quick Start
+
+```bash
+# Build and run all services
+docker compose up --build -d
+
+# Generate sample sales data
+curl http://localhost:8080/api/stats/generate
+
+# Open in browser
+open http://localhost:8080/statistics.html
+```
+
+## API Endpoints
+```
+Method
+Endpoint
+Description
+GET
+/api/artists
+List all artists
+POST
+/api/artists
+Create artist
+GET
+/api/records
+List all records
+POST
+/api/records
+Create record
+POST
+/api/session/login
+Login and create session
+POST
+/api/session/preferences
+Set theme and language
+GET
+/api/session/content
+Get personalized content
+POST
+/api/pdf/upload
+Upload PDF file
+GET
+/api/pdf/{id}
+Download PDF
+GET
+/api/stats/generate
+Generate sales fixtures
+GET
+/api/stats/line
+Line chart (PNG)
+
+```
+## Project Structure
+```
+src/main/java/com/example/userapp/
+├── domain/
+│   ├── model/          Artist, VinylRecord, Sale, PdfFile
+│   └── repository/     Repository interfaces (ports)
+├── application/
+│   └── service/        Business logic services
+├── infrastructure/
+│   └── repository/     JDBC implementations (adapters)
+└── presentation/
+└── controller/     REST controllers
+```

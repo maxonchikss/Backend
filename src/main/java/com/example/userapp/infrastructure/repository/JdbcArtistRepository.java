@@ -1,42 +1,56 @@
-package com.example.userapp.controller;
+package com.example.userapp.infrastructure.repository;
 
+import com.example.userapp.domain.repository.ArtistRepository;
 import com.example.userapp.model.Artist;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.List;
+import java.util.Optional;
 
-@RestController
-@RequestMapping("/api/artists")
-public class ArtistRestController {
+@Repository
+public class JdbcArtistRepository implements ArtistRepository {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    @GetMapping
-    public List<Artist> getAll() {
+    @Override
+    public List<Artist> findAll() {
         return jdbcTemplate.query(
                 "SELECT id, name, country FROM artists",
-                (rs, rowNum) -> new Artist(rs.getInt("id"), rs.getString("name"), rs.getString("country"))
+                (rs, rowNum) -> {
+                    Artist a = new Artist();
+                    a.setId(rs.getInt("id"));
+                    a.setName(rs.getString("name"));
+                    a.setCountry(rs.getString("country"));
+                    return a;
+                }
         );
     }
 
-    @GetMapping("/{id}")
-    public Artist getById(@PathVariable Integer id) {
-        return jdbcTemplate.queryForObject(
+    @Override
+    public Optional<Artist> findById(Integer id) {
+        List<Artist> list = jdbcTemplate.query(
                 "SELECT id, name, country FROM artists WHERE id = ?",
-                (rs, rowNum) -> new Artist(rs.getInt("id"), rs.getString("name"), rs.getString("country")),
+                (rs, rowNum) -> {
+                    Artist a = new Artist();
+                    a.setId(rs.getInt("id"));
+                    a.setName(rs.getString("name"));
+                    a.setCountry(rs.getString("country"));
+                    return a;
+                },
                 id
         );
+        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
     }
 
-    @PostMapping
-    public Artist create(@RequestBody Artist artist) {
+    @Override
+    public Artist save(Artist artist) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
@@ -51,19 +65,17 @@ public class ArtistRestController {
         return artist;
     }
 
-    @PutMapping("/{id}")
-    public Artist update(@PathVariable Integer id, @RequestBody Artist artist) {
+    @Override
+    public Artist update(Artist artist) {
         jdbcTemplate.update(
                 "UPDATE artists SET name = ?, country = ? WHERE id = ?",
-                artist.getName(), artist.getCountry(), id
+                artist.getName(), artist.getCountry(), artist.getId()
         );
-        artist.setId(id);
         return artist;
     }
 
-    @DeleteMapping("/{id}")
-    public String delete(@PathVariable Integer id) {
+    @Override
+    public void deleteById(Integer id) {
         jdbcTemplate.update("DELETE FROM artists WHERE id = ?", id);
-        return "Artist with id " + id + " deleted";
     }
 }
